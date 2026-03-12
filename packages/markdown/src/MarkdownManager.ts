@@ -915,7 +915,23 @@ export class MarkdownManager {
 
         // Find marks that need to be closed and opened
         const marksToOpen = findMarksToOpen(activeMarks, currentMarks)
+        marksToOpen.sort((a, b) => {
+          const aWrapping = this.isWrappingMark(a.type, a.mark)
+          const bWrapping = this.isWrappingMark(b.type, b.mark)
+          if (aWrapping === bWrapping) {
+            return 0
+          }
+          return aWrapping ? 1 : -1
+        })
         const marksToClose = findMarksToClose(currentMarks, nextNode)
+        marksToClose.sort((a, b) => {
+          const aWrapping = this.isWrappingMark(a, currentMarks.get(a))
+          const bWrapping = this.isWrappingMark(b, currentMarks.get(b))
+          if (aWrapping === bWrapping) {
+            return 0
+          }
+          return aWrapping ? 1 : -1
+        })
 
         let middleTrailingWhitespace = ''
 
@@ -971,6 +987,14 @@ export class MarkdownManager {
           nextNode,
           this.markSetsEqual.bind(this),
         )
+        marksToCloseAtEnd.sort((a, b) => {
+          const aWrapping = this.isWrappingMark(a, activeMarks.get(a))
+          const bWrapping = this.isWrappingMark(b, activeMarks.get(b))
+          if (aWrapping === bWrapping) {
+            return 0
+          }
+          return aWrapping ? 1 : -1
+        })
 
         // Extract trailing whitespace before closing marks to prevent invalid markdown like "**text **"
         let trailingWhitespace = ''
@@ -1018,6 +1042,12 @@ export class MarkdownManager {
     })
 
     return result.join(separator)
+  }
+
+  private isWrappingMark(markType: string, mark: any): boolean {
+    const opening = this.getMarkOpening(markType, mark)
+    const closing = this.getMarkClosing(markType, mark)
+    return opening !== closing
   }
 
   /**
